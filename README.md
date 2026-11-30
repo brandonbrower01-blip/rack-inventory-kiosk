@@ -73,6 +73,11 @@ Tip: use the browser's "Add to Home Screen" for a full-screen kiosk icon.
 The green **Live** dot at the top means that device is synced. If it turns red, the device
 can't reach the server. It reconnects by itself once the server is back.
 
+Don't start the server with `sudo`. If it was ever started that way, the `data` folder belongs
+to root and the server stops with "Can't write to the data folder". Fix it with
+`sudo chown -R $USER:$USER ~/rack-inventory-kiosk` (use your install folder), then start it again
+normally.
+
 If other devices can't connect, allow port 3000 through the server machine's firewall
 (Windows asks the first time Node.js starts; choose **Private networks**).
 

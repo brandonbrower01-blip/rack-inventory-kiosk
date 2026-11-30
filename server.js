@@ -21,7 +21,32 @@ const LOG_FILE = path.join(DATA_DIR, 'activity.jsonl');
 const MAX_IMAGE = 10 * 1024 * 1024;
 const MAX_JSON = 100 * 1024;
 
-fs.mkdirSync(UPLOADS, { recursive: true });
+// The data folder must be writable by the account running the server. If the server was once run
+// with sudo, the folder belongs to root; explain the fix instead of crashing with a stack trace.
+function checkDataFolder() {
+  const problems = [];
+  try { fs.mkdirSync(UPLOADS, { recursive: true }); } catch (e) { problems.push(DATA_DIR); }
+  const walk = (dir) => {
+    let entries = [];
+    try { fs.accessSync(dir, fs.constants.R_OK | fs.constants.W_OK | fs.constants.X_OK); entries = fs.readdirSync(dir, { withFileTypes: true }); }
+    catch (e) { problems.push(dir); return; }
+    for (const ent of entries) {
+      const f = path.join(dir, ent.name);
+      if (ent.isDirectory()) walk(f);
+      else { try { fs.accessSync(f, fs.constants.R_OK | fs.constants.W_OK); } catch (e) { problems.push(f); } }
+    }
+  };
+  if (!problems.length) walk(DATA_DIR);
+  if (!problems.length) return;
+  const user = (() => { try { return os.userInfo().username; } catch { return 'youruser'; } })();
+  console.error(`\nCan't write to the data folder: ${problems[0]}${problems.length > 1 ? ` (and ${problems.length - 1} more)` : ''}`);
+  console.error('This usually means the server was run once with sudo, so the files belong to root.');
+  console.error('Fix it by running:\n');
+  console.error(`  sudo chown -R ${user}:${user} ${path.dirname(DATA_DIR) === __dirname ? __dirname : DATA_DIR}\n`);
+  console.error('Then start the server again without sudo.\n');
+  process.exit(1);
+}
+checkDataFolder();
 
 /* ---------- Command-line tools ---------- */
 const args = process.argv.slice(2);
